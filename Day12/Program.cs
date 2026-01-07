@@ -1,33 +1,26 @@
-﻿using System.Collections.Immutable;
-
-bool useExampleInput = false;
+﻿bool useExampleInput = false;
 
 string inputFilename = useExampleInput
     ? "exampleInput.txt"
     : "input.txt";
 
-(ImmutableList<Present> presents, ImmutableList<Region> regions) = File
+(List<Present> presents, List<Region> regions) = File
     .ReadAllText(inputFilename)
     .Replace("\r\n", "\n")
     .Split("\n\n")
+    .Select(multiLine => multiLine.Trim().Split('\n'))
     .Aggregate(
-        (Presents: ImmutableList<Present>.Empty, Regions: ImmutableList<Region>.Empty),
-        (acc, curr) =>
-        {
-            string[] linesInBlock = curr.Trim().Split('\n');
-
-            return linesInBlock[0].EndsWith(':')
-                ? (acc.Presents.Add(new Present(linesInBlock[1..].ToArray())), acc.Regions)
-                : (acc.Presents,
-                    linesInBlock
-                        .Select(line => line.Split([':', ' '], StringSplitOptions.RemoveEmptyEntries))
-                        .Select(parts =>
-                            (WidthAndHeight: parts[0].Split('x').Select(int.Parse).ToArray(),
-                                Quantities: parts[1..].Select(int.Parse).ToArray()))
-                        .Select(item => new Region(item.WidthAndHeight[0], item.WidthAndHeight[1], item.Quantities))
-                        .ToImmutableList());
-        }
-    );
+        (Presents: new List<Present>(), Regions: new List<Region>()),
+        (acc, curr) => curr[0].EndsWith(':')
+            ? ([..acc.Presents, new Present(curr[1..].ToArray())], acc.Regions)
+            : (acc.Presents,
+                curr
+                    .Select(line => line.Split([':', ' '], StringSplitOptions.RemoveEmptyEntries))
+                    .Select(parts =>
+                        (WidthAndHeight: parts[0].Split('x').Select(int.Parse).ToArray(),
+                            Quantities: parts[1..].Select(int.Parse).ToArray()))
+                    .Select(item => new Region(item.WidthAndHeight[0], item.WidthAndHeight[1], item.Quantities))
+                    .ToList()));
 List<SolutionType> solutionTypes = [..regions.Select(GetSolutionType)];
 int triviallySolvableCount = solutionTypes.Count(solutionType => solutionType == SolutionType.TriviallySolvable);
 bool hasUnknownSolutions = solutionTypes.Any(solutionType => solutionType == SolutionType.Unknown);
@@ -47,7 +40,7 @@ SolutionType GetSolutionType(Region region) =>
 
 readonly record struct Present(string[] Shape)
 {
-    public int SpaceCount { get; init; } = Shape.Sum(row => row.Count(column => column == '#'));
+    public int SpaceCount { get; } = Shape.Sum(row => row.Count(column => column == '#'));
 }
 
 readonly record struct Region(int Width, int Height, int[] Quantities);
