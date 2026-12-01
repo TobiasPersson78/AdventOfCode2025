@@ -7,7 +7,7 @@ Advent of Code is an Advent calendar of small programming puzzles for a variety 
 The solutions here are written in C# and adheres to these rules:
 
 - No exception handling. This is not production code, so handling of corner cases or input not
-  described in the task are ignorded.
+  described in the task are ignored.
 - Code is written compact, but not extremely compact. This means a lot of chained LINQ expressions
   instead of `for`-loops, but variable names should still be descriptive.
 - Few lines of code has higher priority than not having code duplication.
